@@ -140,3 +140,36 @@ def test_escaped_description(auth, user, category):
 def test_new_forms(auth):
     for path in ["/categories/new/", "/transactions/new/", "/budgets/new/"]:
         assert auth.get(path).status_code == 200
+
+
+def test_transaction_pagination_preserves_filters_and_totals(auth, user, category):
+    matches = Transaction.objects.bulk_create(
+        Transaction(
+            owner=user, category=category, kind=category.kind, amount=2, date=date(2026, 10, 20),
+            description=f"Lunch special {number}",
+        )
+        for number in range(52)
+    )
+    Transaction.objects.create(
+        owner=user, category=category, kind=category.kind, amount=100, date="2026-10-20", description="Dinner"
+    )
+    filters = {"month": "2026-10", "q": "Lunch special"}
+
+    for page_number in (1, 2, 3):
+        response = auth.get("/transactions/", {**filters, "page": page_number})
+        start = (page_number - 1) * 25
+        assert list(response.context["items"]) == matches[::-1][start:start + 25]
+        assert response.context["expense"] == Decimal("104.00")
+        assert response.context["balance"] == Decimal("-104.00")
+        assert f"Page {page_number} of 3".encode() in response.content
+        assert (b'rel="prev"' in response.content) == (page_number > 1)
+        assert (b'rel="next"' in response.content) == (page_number < 3)
+
+    response = auth.get("/transactions/", {**filters, "page": 2})
+    assert b'href="?month=2026-10&amp;q=Lunch+special&amp;page=1"' in response.content
+    assert b'href="?month=2026-10&amp;q=Lunch+special&amp;page=3"' in response.content
+
+    response = auth.get("/transactions/", {**filters, "page": "invalid"})
+    assert response.context["page_obj"].number == 1
+    response = auth.get("/transactions/", {**filters, "page": 99})
+    assert response.context["page_obj"].number == 3
