@@ -3,6 +3,7 @@ UE24CS341A Software Engineering Mini-Project (Jackfruit) · SRS v1.0 · Team: PE
 
 Stack (SRS §2.1/§2.4): Python 3.12 · Django 5.2 LTS · PostgreSQL 16 · HTML/CSS/JS · Docker · GitHub Actions (CI) · Jenkins (CD) · SonarQube/SonarCloud.
 
+**Recovery status (30 October 2026):** the working application was merged through [PR #30](https://github.com/blason2108/Smart_expense_management_system_SE/pull/30). [PostgreSQL CI passed](https://github.com/blason2108/Smart_expense_management_system_SE/actions/runs/41099229977). The [team backlog board](https://github.com/users/SantoshKumarBollavaram/projects/1) contains 41 issues with Story Points according to the completed sync output. It is owned by Santosh; native repository linking remains pending because GitHub requires matching owners. See the [Part 2 final report](docs/part2/final-report.md) for later validation, recordings and remaining approvals.
 
 ## Step-by-step guide
 
@@ -23,8 +24,8 @@ You should see Python 3.12.x. If Python is older, install 3.12 before continuing
 
 ### Step 2. Get the code
 ```bash
-git clone https://github.com/<ORG>/<REPO>.git
-cd <REPO>
+git clone https://github.com/blason2108/Smart_expense_management_system_SE.git
+cd Smart_expense_management_system_SE/smart-expense
 ```
 Check that `manage.py`, `requirements.txt`, `docker-compose.yml` and `.env.example` are in the folder (`ls`).
 
@@ -80,8 +81,21 @@ Use the same password in `.env` as `DB_PASSWORD`.
 ### Step 6. Create tables and an admin user
 ```bash
 python manage.py migrate
-python manage.py createsuperuser     
+python manage.py create_demo_admin --username se_admin --email se-admin@example.test
 ```
+
+Use an email distinct from your regular account. See the [demo administrator guide](docs/part2/admin-setup.md) for details.
+
+To load optional demo data, choose a password of at least 12 characters:
+
+```bash
+read -rsp 'Demo password (at least 12 characters): ' DEMO_PASSWORD
+export DEMO_PASSWORD
+python manage.py seed_demo
+unset DEMO_PASSWORD
+```
+
+The demo username is `demo`. Seeding preserves the password of an existing demo account.
 
 ### Step 7. Run the app
 ```bash
@@ -89,19 +103,22 @@ python manage.py runserver
 ```
 - App: http://127.0.0.1:8000
 - Health check: http://127.0.0.1:8000/healthz/ (should respond OK)
-- Admin: http://127.0.0.1:8000/admin/ (log in with the superuser from Step 6)
+- Admin: http://127.0.0.1:8000/django-admin/ (log in with the superuser from Step 6)
+
+Register at `/accounts/register/` to try categories, transactions, budgets, and reports with a regular account.
 
 Stop the server with `Ctrl+C`.
 
 ### Step 8. Run the checks (the same commands CI runs)
 ```bash
-pytest                                              # line + branch coverage, report in coverage.xml
+pytest --cov-fail-under=70                          # line + branch coverage, report in coverage.xml
 ruff check .
-bandit -r . -x ./.venv,*/tests -ll
+python manage.py check
+bandit -r accounts categories transactions budgets dashboard reports audit config -x '*/tests/*' -ll
 pip-audit -r requirements.txt
 python manage.py makemigrations --check --dry-run   # must report "No changes detected"
 ```
-All five should pass before you open a PR. To auto-fix most ruff issues: `ruff check . --fix`.
+Run these checks from `smart-expense/`. The repository-root workflow runs them with PostgreSQL on GitHub Actions. All checks should pass before you open a PR. To auto-fix most ruff issues: `ruff check . --fix`.
 
 ### Unit-only coverage
 
@@ -180,3 +197,14 @@ Then: Settings > Branches > protect `main` (PR required, 1 review, CI must pass)
 | `makemigrations --check` reports changes | Run `python manage.py makemigrations`, commit the new migration files |
 | Windows: script activation blocked | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` in PowerShell |
 
+## Part 2 handoff
+
+- [Readiness audit and remaining actions](docs/part2/readiness.md)
+- [Team workflow and issue instructions](docs/part2/team-workflow.md)
+- [Sprints and backlog](docs/part2/sprints.md)
+- [As-built architecture](docs/part2/architecture.md)
+- [Deviations](docs/part2/deviations.md)
+- [Requirement traceability](docs/part2/rtm.md)
+- [Executed automated test summary](docs/part2/test-summary.md)
+- [Demo recordings and scripts](docs/demo/README.md)
+- [LLM assistance log](docs/llm-prompts.md)
