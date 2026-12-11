@@ -1,1 +1,43 @@
-{% extends 'base.html' %}{% block content %}<h1>Your transactions</h1><a class="button" href="{% url 'transactions:new' %}">New transaction</a><form class="filters panel" method="get">{{ form.as_p }}<button>Apply filters</button></form><p>Income: {{ income|floatformat:2 }} · Expenses: {{ expense|floatformat:2 }} · Balance: {{ balance|floatformat:2 }} INR</p><div class="scroll card"><table><tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Description</th><th>Actions</th></tr>{% for i in items %}<tr><td>{{ i.date|date:'Y-m-d' }}</td><td>{{ i.kind }}</td><td>{{ i.category.name }}</td><td>{{ i.amount }}</td><td>{{ i.description }}</td><td><a href="{% url 'transactions:edit' i.pk %}">Edit</a> / <a href="{% url 'transactions:delete' i.pk %}">Delete</a></td></tr>{% empty %}<tr><td colspan="6">No transactions match.</td></tr>{% endfor %}</table></div>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<h1>Your transactions</h1>
+<a class="button" href="{% url 'transactions:new' %}">New transaction</a>
+<form class="filters panel" method="get">
+    {{ form.as_p }}
+    <button>Apply filters</button>
+</form>
+<p>Income: {{ income|floatformat:2 }} · Expenses: {{ expense|floatformat:2 }} · Balance: {{ balance|floatformat:2 }} INR</p>
+<div class="scroll card">
+    <table>
+        <thead>
+            <tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Description</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td>{{ item.date|date:'Y-m-d' }}</td>
+                <td>{{ item.kind }}</td>
+                <td>{{ item.category.name }}</td>
+                <td>{{ item.amount }}</td>
+                <td>{{ item.description }}</td>
+                <td><a href="{% url 'transactions:edit' item.pk %}">Edit</a> /
+                    <a href="{% url 'transactions:delete' item.pk %}">Delete</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6">No transactions match.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if page_obj.has_other_pages %}
+<nav aria-label="Transaction pages">
+    {% if page_obj.has_previous %}
+    <a class="button" rel="prev" href="{% querystring page=page_obj.previous_page_number %}">Previous</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+    <a class="button" rel="next" href="{% querystring page=page_obj.next_page_number %}">Next</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}
