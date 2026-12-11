@@ -16,7 +16,7 @@ def index(request):
 @login_required
 def edit(request, pk=None):
     item = get_object_or_404(Category, pk=pk, owner=request.user) if pk else Category(owner=request.user)
-    form = CategoryForm(request.POST or None, instance=item)
+    form = CategoryForm(request.POST if request.method == "POST" else None, instance=item)
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():

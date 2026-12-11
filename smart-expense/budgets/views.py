@@ -15,7 +15,7 @@ def index(request):
 @login_required
 def edit(request, pk=None):
     item = get_object_or_404(Budget, pk=pk, owner=request.user) if pk else None
-    form = BudgetForm(request.POST or None, instance=item, user=request.user)
+    form = BudgetForm(request.POST if request.method == "POST" else None, instance=item, user=request.user)
     if request.method == "POST" and form.is_valid():
         form.save()
         return redirect("budgets:list")
