@@ -24,3 +24,11 @@ User requested: review the shared Part 2 conversation and current GitHub backlog
 AI assistance: compared the open issues with the merged Django app, implemented report charts and PDF exports, added integration checks for report filtering and admin/audit behavior, and prepared deployment and acceptance updates. See [Part 2 final report draft](part2/final-report.md) for the measured evidence and remaining sign-offs.
 
 Member explanations and owner approvals should be recorded by the people who performed them.
+
+## PR #46 conflict resolution — 11 December 2026
+
+User requested a repository-wide review, resolution of the actual conflicts in PR #46, preservation of both branches' necessary changes, full test execution, and a new PR subject to validation and approvals.
+
+Codex reproduced the merge of `c38b58ef` (PR #46) into `92ff68a` (main). Git reported one content conflict in `README.md`. The resolution retains main's detailed setup and unit-coverage instructions and incorporates the recovery status, developer working directory, optional demo data, and Part 2 references. It links to the dedicated admin setup and uses the current `/django-admin/` route. The automatically merged readiness entries are dated as October evidence and refer readers to the November report for later results.
+
+PR #46's Project importer, duplicate-safe administrator command, regression tests, and historical evidence are retained alongside main's application and CI. The two original commits remain the merge parents. The identity-review document is retained as historical context. No history correction, contributor attribution, or approval was performed on behalf of another person.
