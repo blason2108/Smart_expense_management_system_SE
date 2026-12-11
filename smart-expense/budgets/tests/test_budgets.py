@@ -1,6 +1,8 @@
 from decimal import Decimal
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils.translation import override
 
 from budgets.models import Budget
@@ -94,3 +96,32 @@ def test_other_users_expenses_not_counted(auth, user, other, category):
     private = Category.objects.create(owner=other, name="Food", kind="expense")
     Transaction.objects.create(owner=other, category=private, kind="expense", amount=900, date="2026-10-20")
     assert b.spent == 0
+
+
+@pytest.mark.parametrize("path,context_key", [("/", "budgets"), ("/budgets/", "items")])
+def test_budget_rendering_query_count_stays_constant(
+    auth, user, category, path, context_key, django_assert_num_queries
+):
+    budget = Budget.objects.create(
+        owner=user, category=category, start_date="2026-10-01", end_date="2026-10-31", limit=100
+    )
+    Transaction.objects.bulk_create(
+        Transaction(owner=user, category=category, kind="expense", date=day, amount=amount)
+        for day, amount in [("2026-10-01", 30), ("2026-10-31", 50), ("2026-11-01", 60)]
+    )
+    with CaptureQueriesContext(connection) as queries:
+        response = auth.get(path)
+    assert response.status_code == 200
+    assert [item.spent for item in response.context[context_key]] == [80]
+
+    Budget.objects.bulk_create(
+        Budget(owner=user, category=category, start_date="2026-09-01", end_date="2026-09-30", limit=100)
+        for _ in range(4)
+    )
+
+    with django_assert_num_queries(len(queries)):
+        response = auth.get(path)
+    with django_assert_num_queries(0):
+        spending = {item.pk: item.spent for item in response.context[context_key]}
+    assert spending[budget.pk] == 80
+    assert list(spending.values()).count(Decimal("0.00")) == 4

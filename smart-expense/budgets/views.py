@@ -7,9 +7,8 @@ from .models import Budget
 
 @login_required
 def index(request):
-    return render(
-        request, "budgets/list.html", {"items": Budget.objects.filter(owner=request.user).select_related("category")}
-    )
+    items = Budget.objects.filter(owner=request.user).select_related("category").with_spending()
+    return render(request, "budgets/list.html", {"items": items})
 
 
 @login_required

@@ -4,13 +4,36 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Sum
+from django.db.models import OuterRef, Subquery, Sum
 
 from categories.models import Category
 from transactions.models import Transaction
 
 
+def budget_expenses(owner_id, category_id, start_date, end_date):
+    return Transaction.objects.filter(
+        owner_id=owner_id,
+        category_id=category_id,
+        kind=Category.EXPENSE,
+        date__range=(start_date, end_date),
+    )
+
+
+class BudgetQuerySet(models.QuerySet):
+    def with_spending(self):
+        totals = (
+            budget_expenses(OuterRef("owner_id"), OuterRef("category_id"), OuterRef("start_date"), OuterRef("end_date"))
+            .order_by()
+            .values("category_id")
+            .annotate(total=Sum("amount"))
+            .values("total")
+        )
+        return self.annotate(_spent_total=Subquery(totals))
+
+
 class Budget(models.Model):
+    objects = BudgetQuerySet.as_manager()
+
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="budgets")
     start_date = models.DateField()
@@ -34,12 +57,10 @@ class Budget(models.Model):
 
     @property
     def spent(self):
-        return Transaction.objects.filter(
-            owner=self.owner,
-            category=self.category,
-            kind=Category.EXPENSE,
-            date__range=(self.start_date, self.end_date),
-        ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        if hasattr(self, "_spent_total"):
+            return self._spent_total or Decimal("0.00")
+        expenses = budget_expenses(self.owner_id, self.category_id, self.start_date, self.end_date)
+        return expenses.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
 
     @property
     def progress(self):
