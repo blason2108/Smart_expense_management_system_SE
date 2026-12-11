@@ -22,7 +22,7 @@ def index(request):
 @login_required
 def edit(request, pk=None):
     item = get_object_or_404(Transaction, pk=pk, owner=request.user) if pk else None
-    form = TransactionForm(request.POST or None, instance=item, user=request.user)
+    form = TransactionForm(request.POST if request.method == "POST" else None, instance=item, user=request.user)
     if request.method == "POST" and form.is_valid():
         form.save()
         return redirect("transactions:list")
