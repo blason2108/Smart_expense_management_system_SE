@@ -20,6 +20,6 @@ def home(request):
         {
             **totals(qs),
             "recent": qs[:10],
-            "budgets": Budget.objects.filter(owner=request.user).select_related("category"),
+            "budgets": Budget.objects.filter(owner=request.user).select_related("category").with_spending(),
         },
     )
